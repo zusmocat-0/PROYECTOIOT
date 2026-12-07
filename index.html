@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<link rel="stylesheet" href="/node_modules/bootstrap/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="/node_modules/@fortawesome/fontawesome-free/css/all.min.css">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>PLANTA · Rosita</title>
+<!-- Bootstrap 5 CSS -->
+
+<!-- FontAwesome 6 -->
+
+<!-- Google Fonts: Inter -->
+
+<style>
+    :root {
+      --bg-outer: #e9ecea;
+      --bg-app: #f5f7f6;
+      --bg-card: #ffffff;
+      --sage-primary: #5e8b66;
+      --sage-dark: #4a7856;
+      --sage-light: #e5efe7;
+      --sage-pill: #d3ecd6;
+      --sage-chat-user: #689973;
+      --chat-bot-bg: #e7ebe9;
+      --text-main: #1b241f;
+      --text-muted: #68736d;
+      --border-soft: #eaeeec;
+      --shadow-card: 0 4px 16px rgba(27, 36, 31, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Contenedor tipo marco de celular moderno en desktop, 100% en móvil */
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      height: 100vh;
+      max-height: 880px;
+      background-color: var(--bg-app);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+    }
+
+    @media (min-width: 480px) {
+      .phone-frame {
+        height: 850px;
+        border-radius: 44px;
+        border: 10px solid #1f2421;
+      }
+      /* Notch / Dynamic Island sutil en escritorio */
+      .phone-frame::before {
+        content: '';
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 110px;
+        height: 24px;
+        background-color: #1f2421;
+        border-radius: 20px;
+        z-index: 100;
+      }
+    }
+
+    /* Barra de estado superior sutil */
+    .status-bar {
+      height: 42px;
+      padding: 12px 24px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      flex-shrink: 0;
+      z-index: 50;
+    }
+
+    /* Área de contenido desplazable */
+    .screens-wrapper {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      padding: 10px 20px 95px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(12px);
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.32s;
+      scrollbar-width: none;
+    }
+    .screen::-webkit-scrollbar {
+      display: none;
+    }
+
+    .screen.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    /* Animación escalonada de elementos al entrar */
+    .screen.active .anim-item {
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .screen.active .anim-delay-1 { animation-delay: 0.05s; }
+    .screen.active .anim-delay-2 { animation-delay: 0.10s; }
+    .screen.active .anim-delay-3 { animation-delay: 0.15s; }
+    .screen.active .anim-delay-4 { animation-delay: 0.20s; }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Avatar circular de la Monstera */
+    .plant-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      object-fit: cover;
+      background-color: #e3ebe5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      flex-shrink: 0;
+    }
+
+    .plant-avatar-sm {
+      width: 44px;
+      height: 44px;
+    }
+
+    .plant-avatar-xs {
+      width: 28px;
+      height: 28px;
+    }
+
+    /* Píldoras informativas (Pills) */
+    .status-pills {
+      display: flex;
+      gap: 6px;
+      margin-top: 14px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .status-pills::-webkit-scrollbar { display: none; }
+
+    .info-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+    .pill-healthy {
+      background-color: var(--sage-pill);
+      color: #24522f;
+    }
+    .pill-battery {
+      background: linear-gradient(90deg, var(--sage-primary) 85%, #b8c4bc 85%);
+      color: #ffffff;
+    }
+    .pill-updated {
+      background-color: #e4e8e6;
+      color: #4f5953;
+    }
+
+    /* Títulos de sección */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 18px 0 10px;
+      letter-spacing: -0.02em;
+    }
+
+    /* Tarjetas base */
+    .soft-card {
+      background-color: var(--bg-card);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .soft-card:active {
+      transform: scale(0.985);
+    }
+
+    /* Grid Sensores 2x2 */
+    .sensors-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 11px;
+    }
+
+    .sensor-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 13px 12px;
+    }
+
+    .sensor-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background-color: #e9efec;
+      color: #54665c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    .sensor-label {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+
+    .sensor-value {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .tank-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background-color: var(--sage-primary);
+      color: #ffffff;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.25s ease;
+      margin-top: 2px;
+    }
+    .tank-badge.empty {
+      background-color: #d96b66;
+    }
+
+    /* Historial y KPIs */
+    .kpi-card {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 14px 15px;
+    }
+
+    .kpi-subtitle {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 62px;
+      overflow: visible;
+    }
+
+    .chart-line {
+      stroke-dasharray: 260;
+      stroke-dashoffset: 260;
+      transition: stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .screen.active .chart-line {
+      stroke-dashoffset: 0;
+    }
+
+    /* Anillo Salud de la Planta */
+    .health-ring-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid var(--border-soft);
+      padding-left: 10px;
+    }
+
+    .ring-container {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-progress {
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      stroke-dasharray: 163.36; /* 2 * PI * 26 */
+      stroke-dashoffset: 163.36;
+      transition: stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+    }
+    .screen.active .ring-progress {
+      stroke-dashoffset: 13.07; /* 92% */
+    }
+
+    .ring-text {
+      position: absolute;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Actuadores y Switches estilo iOS */
+    .actuator-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .actuator-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .actuator-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .actuator-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    /* iOS Toggle Switch */
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .ios-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #d6dcd9;
+      border-radius: 34px;
+      transition: background-color 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .ios-slider::before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .ios-switch input:checked + .ios-slider {
+      background-color: var(--sage-primary);
+    }
+
+    .ios-switch input:checked + .ios-slider::before {
+      transform: translateX(20px);
+    }
+
+    /* ================= PANTALLA 2: CHAT IA ================= */
+    #screen-chat {
+      display: flex;
+      flex-direction: column;
+      padding: 0 0 74px;
+    }
+
+    .subpage-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      background-color: var(--bg-app);
+      flex-shrink: 0;
+    }
+
+    .btn-back {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .btn-back:hover, .btn-back:active {
+      background-color: #e6ebe8;
+    }
+
+    .online-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background-color: var(--sage-primary);
+      border-radius: 50%;
+      margin-right: 5px;
+      animation: pulseOnline 2s infinite;
+    }
+
+    @keyframes pulseOnline {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.25); }
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scrollbar-width: none;
+    }
+    .chat-messages::-webkit-scrollbar { display: none; }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 86%;
+      animation: popMsg 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popMsg {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .msg-row.bot {
+      align-self: flex-start;
+    }
+
+    .msg-row.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .msg-bubble {
+      padding: 12px 15px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      border-radius: 18px;
+    }
+
+    .msg-row.bot .msg-bubble {
+      background-color: var(--chat-bot-bg);
+      color: var(--text-main);
+      border-bottom-left-radius: 6px;
+    }
+
+    .msg-row.user .msg-bubble {
+      background-color: var(--sage-chat-user);
+      color: #ffffff;
+      border-bottom-right-radius: 6px;
+      box-shadow: 0 4px 12px rgba(94, 139, 102, 0.22);
+    }
+
+    .chat-input-area {
+      padding: 10px 18px 12px;
+      background-color: var(--bg-app);
+      flex-shrink: 0;
+    }
+
+    .chat-input-box {
+      background-color: #e9edeb;
+      border-radius: 999px;
+      padding: 6px 14px 6px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background-color 0.2s, box-shadow 0.2s;
+    }
+
+    .chat-input-box:focus-within {
+      background-color: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .chat-input-box input {
+      border: none;
+      background: transparent;
+      flex: 1;
+      font-size: 13.5px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .chat-input-box input::placeholder {
+      color: #7d8782;
+    }
+
+    .chat-action-btn {
+      border: none;
+      background: transparent;
+      color: var(--sage-primary);
+      font-size: 16px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.2s;
+    }
+    .chat-action-btn:hover {
+      background-color: rgba(94, 139, 102, 0.12);
+    }
+    .chat-action-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* ================= PANTALLA 3: AJUSTES ================= */
+    .segmented-control {
+      position: relative;
+      display: flex;
+      background-color: #e4e8e6;
+      border-radius: 999px;
+      padding: 4px;
+      margin: 14px auto 6px;
+      max-width: 310px;
+      cursor: pointer;
+    }
+
+    .segment-pill-bg {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      height: calc(100% - 8px);
+      background-color: var(--sage-primary);
+      border-radius: 999px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 8px rgba(94, 139, 102, 0.28);
+    }
+
+    .segmented-control.auto-mode .segment-pill-bg {
+      transform: translateX(100%);
+    }
+
+    .segment-option {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 0;
+      z-index: 2;
+      transition: color 0.25s ease;
+      user-select: none;
+    }
+
+    .segment-option.active {
+      color: #ffffff;
+    }
+
+    .segment-option:not(.active) {
+      color: #5b6660;
+    }
+
+    /* Dual Range Slider Visual */
+    .range-card {
+      padding: 13px 15px;
+      margin-bottom: 10px;
+    }
+
+    .range-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      min-width: 38px;
+    }
+
+    .dual-slider-track {
+      position: relative;
+      flex: 1;
+      height: 5px;
+      background-color: #e2e6e4;
+      border-radius: 999px;
+    }
+
+    .dual-slider-fill {
+      position: absolute;
+      height: 100%;
+      background-color: var(--sage-primary);
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .dual-slider-thumb {
+      position: absolute;
+      top: 50%;
+      width: 17px;
+      height: 17px;
+      background-color: var(--sage-primary);
+      border: 2.5px solid #ffffff;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      cursor: grab;
+      transition: transform 0.15s ease;
+    }
+    .dual-slider-thumb:hover {
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+
+    /* Horarios (Modo Manual) */
+    .schedule-container {
+      transition: opacity 0.3s ease, filter 0.3s ease;
+    }
+    .schedule-container.disabled-auto {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .sensor-card { position: relative; }
+    .sensor-alert {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #c92a32;
+    }
+    button.plant-result {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow-wrap: anywhere;
+    }
+    .plant-result img {
+      flex: none;
+      border-radius: 8px;
+      background: #e5efe7;
+      object-fit: cover;
+    }
+    .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .dialog-actions .btn-save-settings { flex: 1; width: auto; margin-top: 0; }
+    #rememberWatering { width: auto; margin-right: 6px; }
+
+    .schedule-card {
+      padding: 13px 15px;
+      margin-bottom: 10px;
+    }
+
+    .time-badges-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .time-pill {
+      background-color: var(--sage-light);
+      color: #2c4a33;
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .time-pill:hover {
+      background-color: #d6e7d9;
+    }
+
+    .days-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .days-pill {
+      background-color: #edf1ef;
+      color: var(--text-main);
+      font-weight: 500;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+    }
+
+    .btn-save-settings {
+      width: 100%;
+      background-color: var(--sage-primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 8px;
+      box-shadow: 0 6px 16px rgba(94, 139, 102, 0.28);
+      cursor: pointer;
+      transition: transform 0.18s ease, background-color 0.2s ease;
+    }
+    .btn-save-settings:hover {
+      background-color: var(--sage-dark);
+    }
+    .btn-save-settings:active {
+      transform: scale(0.97);
+    }
+
+    /* ================= BARRA DE NAVEGACIÓN INFERIOR ================= */
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 74px;
+      background-color: #ffffff;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: 10px;
+      z-index: 60;
+    }
+
+    .nav-tab {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: transparent;
+      border: none;
+      color: #6b7570;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 18px;
+      cursor: pointer;
+      transition: color 0.25s ease, transform 0.15s ease;
+    }
+
+    .nav-tab i {
+      font-size: 19px;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .nav-tab.active {
+      color: var(--sage-primary);
+      font-weight: 700;
+    }
+
+    .nav-tab.active i {
+      transform: translateY(-2px) scale(1.08);
+    }
+
+    /* Punto verde indicador encima del icono activo como en las imágenes */
+    .nav-tab.active::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      right: 18px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--sage-primary);
+      animation: popDot 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popDot {
+      from { transform: scale(0); }
+      to { transform: scale(1); }
+    }
+
+    /* Indicador Home iOS */
+    .home-indicator {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 4px;
+      background-color: #1f2421;
+      border-radius: 999px;
+      opacity: 0.85;
+      z-index: 70;
+      pointer-events: none;
+    }
+
+    /* Toast de notificación sutil */
+    .custom-toast {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background-color: #1e2923;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 120;
+      white-space: nowrap;
+    }
+    .custom-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  
+body{display:block;background:var(--bg-app)}.phone-frame{width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none}.phone-frame:before{display:none}.screen{padding:24px clamp(16px,5vw,72px) 100px}.screen.active{visibility:visible}.bottom-nav{position:absolute;height:74px}.status-pills{flex-wrap:wrap}.tank-badge{cursor:default}.soft-card:active{transform:none}.range-input{display:grid;gap:4px;flex:1;font-size:12px}.range-input input,dialog input{width:100%;border:1px solid #d2ded4;border-radius:10px;padding:10px;background:white}dialog{border:0;border-radius:20px;padding:24px;width:min(480px,92vw);max-height:85vh;overflow:auto;box-shadow:0 15px 70px #0003}dialog::backdrop{background:#18271eb0}dialog label{display:block;margin:12px 0}dialog h2{font-size:22px}#loading{text-align:center}#loading p{margin:12px 0 0}.custom-toast{white-space:normal;width:max-content;max-width:90%;top:12px}.release{font-size:11px}.actuator-info{flex-wrap:wrap}.msg-bubble{white-space:pre-wrap;overflow-wrap:anywhere}.chart-line{stroke-dasharray:none;stroke-dashoffset:0}.screen.active .ring-progress{stroke-dashoffset:163.36}.plant-result{display:block;width:100%;text-align:left;margin:8px 0;padding:10px;border:1px solid #d2ded4;border-radius:10px;background:white}.plant-result small{display:block}.schedule-container.disabled-auto{pointer-events:none}.ios-switch input:disabled+.ios-slider{opacity:.5}.chat-input-box input{min-width:0}@media(min-width:800px){.sensors-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.sensor-card{min-height:100px}.screen{padding-top:34px}.section-title{font-size:19px;margin-top:24px}.kpi-card{min-height:150px}.chart-svg{height:100px}.actuator-card{min-height:85px}.screen-settings .range-card{max-width:none}.chat-messages{padding:24px clamp(30px,10vw,140px)}.chat-input-area{padding:12px clamp(30px,10vw,140px)}.bottom-nav{justify-content:center;gap:100px}}
+ .double-range{position:relative;flex:1;height:32px;min-width:80px}.range-rail,.range-fill{position:absolute;top:13px;height:6px;border-radius:9px;left:9px;right:9px;background:#dfe6e0}.range-fill{background:var(--sage-primary)}.double-range input[type=range]{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:32px;margin:0;background:transparent;pointer-events:none;padding:0;border:0}.double-range input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:2px solid white;background:var(--sage-primary);border-radius:50%;box-shadow:0 1px 5px #0004;pointer-events:auto;cursor:grab}.double-range input::-moz-range-thumb{width:18px;height:18px;border:2px solid white;background:var(--sage-primary);border-radius:50%;pointer-events:auto;cursor:grab}.double-range input:focus-visible{outline:2px solid var(--sage-primary)}.range-val{min-width:48px;font-variant-numeric:tabular-nums}.custom-toast{white-space:normal;max-width:90vw;text-align:center}.ring-progress{transition:stroke-dashoffset .3s}.msg-bubble{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+</head>
+<body>
+<div class="phone-frame">
+<!-- Barra de estado superior -->
+
+<!-- Notificación Toast -->
+<div class="custom-toast" id="appToast">
+<i class="fa-solid fa-circle-check" style="color: #82c48e;"></i>
+<span id="toastMsg">Ajustes guardados correctamente</span>
+</div>
+<!-- Contenedor de las 3 Pantallas -->
+<div class="screens-wrapper">
+<!-- =========================================================
+           PANTALLA 1: INICIO (DASHBOARD)
+      ========================================================== -->
+<section class="screen active" id="screen-home">
+<!-- Cabecera Planta -->
+<div class="anim-item">
+<div class="d-flex align-items-center gap-3">
+<img alt="Rosita Monstera" class="plant-avatar" onerror="this.src='https://placehold.co/120x120/d3ecd6/24522f?text=Rosita'" src="https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&amp;fit=crop&amp;w=200&amp;q=80"/>
+<div>
+<div style="font-size: 13px; font-weight: 500; color: var(--text-muted);">Planta Inteligente /</div>
+<h1 style="font-size: 20px; font-weight: 700; margin: 1px 0 0; letter-spacing: -0.02em;">Selecciona tu planta</h1>
+<button class="time-pill mt-2" id="choosePlant">Buscar planta</button> <button class="time-pill mt-2" id="bleBtn">Bluetooth local</button> <button class="time-pill mt-2" id="sessionBtn">Iniciar sesión</button></div>
+</div>
+<!-- 3 Píldoras informativas -->
+<div class="status-pills">
+<span class="info-pill pill-healthy">Sin sesión</span>
+
+<span class="info-pill pill-updated">Sin lecturas</span>
+<span class="info-pill pill-updated" id="maintenancePill" style="background:#f8e3b8;color:#744d12;font-weight:700" role="status" hidden></span>
+</div>
+</div>
+<!-- Sección Sensores (Grid 2x2) -->
+<div class="anim-item anim-delay-1">
+<h2 class="section-title">Sensores</h2>
+<div class="sensors-grid">
+<!-- 1. Humedad del Ambiente -->
+<div class="soft-card sensor-card">
+<div class="sensor-icon-box">
+<i class="fa-solid fa-droplet"></i>
+</div>
+<div>
+<div class="sensor-label">Humedad del Ambiente</div>
+<div class="sensor-value" id="air_humidity">—</div>
+</div>
+</div>
+<!-- 2. Temperatura -->
+<div class="soft-card sensor-card">
+<div class="sensor-icon-box">
+<i class="fa-solid fa-temperature-half"></i>
+</div>
+<div>
+<div class="sensor-label">Temperatura ambiente</div>
+<div class="sensor-value" id="temperature">—</div>
+<span class="sensor-alert" id="temperatureAlert" role="img" hidden></span>
+</div>
+</div>
+<!-- 3. Humedad del Suelo -->
+<div class="soft-card sensor-card">
+<div class="sensor-icon-box">
+<i class="fa-solid fa-seedling"></i>
+</div>
+<div>
+<div class="sensor-label">Humedad del Suelo</div>
+<div class="sensor-value" id="soil_humidity">—</div>
+<span class="sensor-alert" id="soil_humidityAlert" role="img" hidden></span>
+</div>
+</div>
+<!-- 4. Depósito de Agua (Interactivo) -->
+<div class="soft-card sensor-card">
+<div class="sensor-icon-box" id="tankIconBox">
+<i class="fa-solid fa-glass-water"></i>
+</div>
+<div>
+<div class="sensor-label">Depósito de Agua</div>
+<span class="tank-badge" id="tankBadge">Sin lectura</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Sección Historial y KPIs -->
+<div class="anim-item anim-delay-2">
+<h2 class="section-title">Historial y KPIs</h2>
+<div class="soft-card kpi-card">
+<!-- Izquierda: Gráfica de línea/área 24h -->
+<div>
+<div class="kpi-subtitle">Humedad del suelo (últimas 24h)</div>
+<svg class="chart-svg" preserveaspectratio="none" viewbox="0 0 180 65">
+<defs>
+<lineargradient id="sageAreaGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#5e8b66" stop-opacity="0.32"></stop>
+<stop offset="100%" stop-color="#5e8b66" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<!-- Área bajo la curva -->
+<path d="" fill="url(#sageAreaGrad)"></path>
+<!-- Línea suavizada animada -->
+<path class="chart-line" d="" fill="none" stroke="#5e8b66" stroke-linecap="round" stroke-width="2.6"></path>
+</svg>
+<small class="text-muted" id="chartNote">Sin historial</small></div>
+<!-- Derecha: Salud de la Planta (Anillo 92%) -->
+<div class="health-ring-wrapper">
+<div class="kpi-subtitle text-center" style="margin-bottom: 6px;">Salud de la planta (estimada)</div>
+<div class="ring-container">
+<svg height="64" viewbox="0 0 64 64" width="64">
+<circle cx="32" cy="32" fill="none" r="26" stroke="#e4e8e6" stroke-width="5.5"></circle>
+<circle class="ring-progress" cx="32" cy="32" fill="none" r="26" stroke="#5e8b66" stroke-linecap="round" stroke-width="5.5"></circle>
+</svg>
+<span class="ring-text">—</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Sección Actuadores -->
+<div class="anim-item anim-delay-3">
+<h2 class="section-title">Actuadores</h2>
+<!-- Ventilador -->
+<div class="soft-card actuator-card">
+<div class="actuator-info">
+<div class="sensor-icon-box" id="fanIconBox" style="background-color: #e5efe7; color: #5e8b66;">
+<i class="fa-solid fa-fan" id="fanIcon" style="--fa-animation-duration: 3s;"></i>
+</div>
+<div>
+<h3 class="actuator-title">Ventilador</h3>
+<p class="actuator-sub" id="fanState">Sin confirmar</p>
+</div>
+<button class="time-pill release" hidden id="fanRelease" onclick="releaseActuator('fan')">Volver al horario</button></div>
+<label class="ios-switch">
+<input disabled="" id="fanSwitch" onchange="toggleActuator('fan')" type="checkbox"/>
+<span class="ios-slider"></span>
+</label>
+</div>
+<!-- Bomba de Agua -->
+<div class="soft-card actuator-card">
+<div class="actuator-info">
+<div class="sensor-icon-box" id="pumpIconBox">
+<i class="fa-solid fa-faucet-drip" id="pumpIcon"></i>
+</div>
+<div>
+<h3 class="actuator-title">Bomba de Agua</h3>
+<p class="actuator-sub" id="pumpState">Sin confirmar</p>
+</div>
+<button class="time-pill release" hidden id="pumpRelease" onclick="releaseActuator('pump')">Volver al horario</button></div>
+<label class="ios-switch">
+<input disabled="" id="pumpSwitch" onchange="toggleActuator('pump')" type="checkbox"/>
+<span class="ios-slider"></span>
+</label>
+</div>
+</div>
+</section>
+<!-- =========================================================
+           PANTALLA 2: CHAT CON ROSITA (IA)
+      ========================================================== -->
+<section class="screen" id="screen-chat">
+<!-- Cabecera Chat -->
+<div class="subpage-header">
+<button aria-label="Volver a Inicio" class="btn-back" onclick="switchTab('home')">
+<i class="fa-solid fa-arrow-left"></i>
+</button>
+<img alt="Rosita IA" class="plant-avatar plant-avatar-sm" onerror="this.src='https://placehold.co/100x100/d3ecd6/24522f?text=R'" src="https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&amp;fit=crop&amp;w=200&amp;q=80"/>
+<div>
+<h2 style="font-size: 16.5px; font-weight: 700; margin: 0; letter-spacing: -0.01em;">Chat con tu planta (IA)</h2>
+<div style="font-size: 12px; color: var(--text-muted); margin-top: 1px;">Gemini</div>
+</div>
+</div>
+<!-- Historial de mensajes -->
+<div class="chat-messages" id="chatContainer"><div class="msg-row bot"><div class="msg-bubble">¡Hola! Pregúntame sobre tu planta y sus lecturas.</div></div></div>
+<!-- Barra inferior para escribir mensaje -->
+<div class="chat-input-area">
+<form class="chat-input-box" onsubmit="sendMessage(event)">
+<input autocomplete="off" id="chatInput" placeholder="Escribe un mensaje..." type="text"/>
+
+<button aria-label="Enviar mensaje" class="chat-action-btn" type="submit">
+<i class="fa-solid fa-paper-plane"></i>
+</button>
+</form>
+</div>
+</section>
+<!-- =========================================================
+           PANTALLA 3: AJUSTES DE ROSITA
+      ========================================================== -->
+<section class="screen" id="screen-settings">
+<!-- Cabecera Ajustes -->
+<div class="d-flex align-items-center gap-3 pt-1 anim-item">
+<button aria-label="Volver a Inicio" class="btn-back" onclick="switchTab('home')">
+<i class="fa-solid fa-arrow-left"></i>
+</button>
+<img alt="Rosita" class="plant-avatar plant-avatar-sm" onerror="this.src='https://placehold.co/100x100/d3ecd6/24522f?text=R'" src="https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&amp;fit=crop&amp;w=200&amp;q=80"/>
+<div>
+<h2 style="font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -0.02em;">Ajustes de planta</h2>
+<div style="font-size: 12px; color: var(--text-muted);">Configuración de la Planta</div>
+</div>
+</div>
+<!-- Switch / Segmented control Modo Manual vs Modo Automático -->
+<div class="anim-item anim-delay-1">
+<div aria-label="Modo de operación" class="segmented-control" id="modeControl" role="group">
+<div class="segment-pill-bg"></div>
+<button aria-pressed="true" class="segment-option active" id="optManual" onclick="setOperationMode(false)" type="button">Modo Manual</button>
+<button aria-pressed="false" class="segment-option" id="optAuto" onclick="setOperationMode(true)" type="button">Modo Automático</button>
+</div>
+<p class="text-muted small text-center" id="modeNote" aria-live="polite"></p>
+</div>
+<!-- Sección Rangos Óptimos -->
+<div class="anim-item anim-delay-2">
+<h3 class="section-title" style="margin-top: 14px;">Rangos Óptimos</h3>
+<!-- Temperatura óptima -->
+<div class="soft-card range-card">
+<div class="range-header">Temperatura óptima</div>
+<div class="range-row"><output id="tempMinOut" class="range-val"></output><div class="double-range" data-range="temp" data-unit="°C"><div class="range-rail"></div><div class="range-fill"></div><input id="tempMin" max="50" min="5" step="1" type="range" value="18"/><input id="tempMax" max="50" min="5" step="1" type="range" value="28"/></div><output id="tempMaxOut" class="range-val text-end"></output></div>
+</div>
+<!-- Humedad del Suelo -->
+<div class="soft-card range-card">
+<div class="range-header">Humedad del Suelo</div>
+<div class="range-row"><output id="humMinOut" class="range-val"></output><div class="double-range" data-range="hum" data-unit="%"><div class="range-rail"></div><div class="range-fill"></div><input id="humMin" max="100" min="0" step="1" type="range" value="35"/><input id="humMax" max="100" min="0" step="1" type="range" value="60"/></div><output id="humMaxOut" class="range-val text-end"></output></div>
+<small class="text-muted" id="rangeNote">Rangos orientativos; selecciona una especie.</small></div>
+</div>
+<!-- Sección Horarios (Modo Manual) -->
+<div class="anim-item anim-delay-3 schedule-container" id="scheduleSection">
+<div class="d-flex justify-content-between align-items-center">
+<h3 class="section-title" id="scheduleTitle">Horarios (Modo Manual)</h3>
+<span class="badge rounded-pill" id="autoHintBadge" style="display: none; background-color: var(--sage-light); color: var(--sage-dark); font-size: 10.5px;">Según sensores</span>
+</div>
+<!-- Tarjeta Riego (Bomba de Agua) -->
+<div class="soft-card schedule-card">
+<div class="d-flex justify-content-between align-items-center">
+<span style="font-size: 13.5px; font-weight: 700;">Riego (Bomba de Agua)</span>
+
+</div>
+<div class="time-badges-row"><input aria-label="Inicio" class="time-pill" id="pumpStart" type="time" value="06:00"/> a <input aria-label="Fin" class="time-pill" id="pumpEnd" type="time" value="22:00"/></div>
+<div class="days-row">
+<span>Días:</span>
+<span class="days-pill">Todos los días</span>
+</div>
+</div>
+<!-- Tarjeta Ventilador -->
+<div class="soft-card schedule-card">
+<div class="d-flex justify-content-between align-items-center">
+<span style="font-size: 13.5px; font-weight: 700;">Ventilador</span>
+
+</div>
+<div class="time-badges-row"><input aria-label="Inicio" class="time-pill" id="fanStart" type="time" value="06:00"/> a <input aria-label="Fin" class="time-pill" id="fanEnd" type="time" value="22:00"/></div>
+<div class="days-row">
+<span>Días:</span>
+<span class="days-pill">Todos los días</span>
+</div>
+</div>
+</div>
+<!-- RFID: configuracion independiente de los rangos y horarios -->
+<div class="anim-item"><h3 class="section-title">Acceso RFID</h3><div class="soft-card range-card">
+<p class="actuator-sub" id="rfidStatus">Sin confirmar</p>
+<label for="rfidUid" class="range-header mt-2">UID autorizado</label>
+<input id="rfidUid" class="form-control" autocomplete="off" spellcheck="false" maxlength="29" placeholder="Ej. 50D6BA5C"/>
+<p class="actuator-sub mt-2">Último UID: <span id="rfidLast">—</span></p>
+<button type="button" class="time-pill mt-2" id="rfidCopy">Usar último UID</button>
+<div class="d-flex justify-content-between align-items-center mt-3"><span>Permitir acceso (mantener activo)</span><label class="ios-switch"><input id="rfidEnabled" type="checkbox" checked aria-label="Permitir acceso RFID"/><span class="ios-slider"></span></label></div>
+<button type="button" class="btn-save-settings" id="rfidSave">Guardar credencial</button>
+<p class="actuator-sub mt-2" id="rfidMaintenance">La tarjeta autoriza una sesión de la app.</p>
+</div></div>
+<!-- Botón Guardar Ajustes -->
+<div class="anim-item anim-delay-4">
+<button class="btn-save-settings" onclick="saveSettings()" type="button">
+            Guardar Ajustes
+          </button>
+</div>
+</section>
+</div>
+<!-- =========================================================
+         BARRA DE NAVEGACIÓN INFERIOR FIJA
+    ========================================================== -->
+<nav aria-label="Navegación principal" class="bottom-nav">
+<button class="nav-tab active" id="tab-home" onclick="switchTab('home')">
+<i class="fa-solid fa-house"></i>
+<span>Inicio</span>
+</button>
+<button class="nav-tab" id="tab-chat" onclick="switchTab('chat')">
+<i class="fa-regular fa-comment"></i>
+<span>Chat</span>
+</button>
+<button class="nav-tab" id="tab-settings" onclick="switchTab('settings')">
+<i class="fa-solid fa-gear"></i>
+<span>Ajustes</span>
+</button>
+</nav>
+<!-- Indicador gestual inferior -->
+
+</div>
+
+<dialog id="login"><form id="loginForm"><h2>Iniciar sesión</h2><p>ThingsBoard Cloud</p><label>Correo electrónico<input autocomplete="username" id="email" required="" type="email"/></label><label>Contraseña<input autocomplete="current-password" id="password" required="" type="password"/></label><p id="loginError" role="alert"></p><button type="button" class="time-pill mt-2" id="offlineLogin">Conectar por Bluetooth</button><button class="btn-save-settings" type="submit">Conectar</button></form></dialog>
+<dialog aria-labelledby="plantDialogTitle" id="plantDialog"><h2 id="plantDialogTitle">Buscar planta</h2><form id="plantForm"><input aria-label="Nombre común o científico" id="plantQuery" placeholder="Nombre común o científico" required=""/><button class="btn-save-settings">Buscar</button></form><p id="plantStatus" role="status"></p><div id="plantResults"></div><button class="time-pill" onclick="document.getElementById('plantDialog').close()">Cerrar</button></dialog>
+<dialog aria-labelledby="wateringTitle" aria-describedby="wateringMessage" id="wateringDialog">
+<h2 id="wateringTitle">Encender bomba de agua</h2>
+<p id="wateringMessage"></p>
+<form method="dialog">
+<label><input id="rememberWatering" type="checkbox"/> No volver a preguntar</label>
+<div class="dialog-actions">
+<button autofocus class="time-pill" value="cancel">Cancelar</button>
+<button class="btn-save-settings" value="confirm">Encender bomba</button>
+</div>
+</form>
+</dialog>
+<dialog id="authDialog"><h2>Acceso RFID</h2><p id="authNote">Acerca la tarjeta autorizada a PLANTA.</p><button class="btn-save-settings" id="authRetry">Solicitar acceso</button><button class="time-pill mt-2" id="authBle">Usar Bluetooth</button><button class="time-pill mt-2" id="authExit">Cerrar sesión</button></dialog><dialog id="loading"><div class="spinner-border text-success" role="status"></div><p id="loadingText">Aplicando cambios…</p></dialog><script type="module">
+import {BleClient} from "@capacitor-community/bluetooth-le";
+
+function switchTab(tabName) {
+      const screens = ['home', 'chat', 'settings'];
+
+      screens.forEach(name => {
+        const screenEl = document.getElementById(`screen-${name}`);
+        const tabEl = document.getElementById(`tab-${name}`);
+        const iconEl = tabEl.querySelector('i');
+
+        if (name === tabName) {
+          screenEl.classList.add('active');
+          tabEl.classList.add('active');
+          if (name === 'chat') {
+            iconEl.classList.remove('fa-regular');
+            iconEl.classList.add('fa-solid');
+          }
+        } else {
+          screenEl.classList.remove('active');
+          tabEl.classList.remove('active');
+          if (name === 'chat') {
+            iconEl.classList.remove('fa-solid');
+            iconEl.classList.add('fa-regular');
+          }
+        }
+      });
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('appToast');
+      const msgEl = document.getElementById('toastMsg');
+      msgEl.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2200);
+    }
+  
+const TB_HOST='https://thingsboard.cloud';
+const TB_DEVICE_ID='c84eff90-c680-11f1-a6e5-11e8fa25cdfc';
+const PERENUAL_KEY='sk-mUmv6af243f8c00f820263';
+let geminiKey='AQ.Ab8RN6Iq6tfxfvt9EASba1OU4QwDMzLZ5-AFQ9IQYKYFwZ_9PA';
+const GEMINI_BASE='https://generativelanguage.googleapis.com/v1beta';
+function post(body,headers={}){return {method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)};}
+function validState(s){return s&&s.stage===STAGE&&Number.isInteger(s.boot)&&Number.isInteger(s.revision)&&typeof s.watering==='boolean'&&typeof s.fan==='boolean'&&['on','off','schedule','auto'].includes(s.pump_mode)&&['on','off','schedule','auto'].includes(s.fan_mode)&&typeof s.clock_ok==='boolean'&&typeof s.pump_limit==='boolean'&&typeof s.tank_low==='boolean'&&['soil_valid','temperature_valid','air_valid'].every(k=>typeof s[k]==='boolean')&&['soil_min','soil_target','soil_max','temp_max','soil_raw'].every(k=>Number.isFinite(s[k]))&&['water_start','water_end','fan_start','fan_end'].every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<1440);}
+function hhmm(m){return Number.isInteger(m)&&m>=0&&m<1440?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):'—';}
+function label(v){if(Array.isArray(v))return v.map(label).filter(Boolean).join(', ');return typeof v==='string'?v.trim():'';}
+function imageUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:') return url.href;
+  } catch {}
+  return '';
+}
+function species(d) {
+  const photo = d.default_image;
+  return {
+    id: Number(d.id), name: label(d.common_name), scientific: label(d.scientific_name),
+    image: imageUrl(photo?.medium_url) || imageUrl(photo?.regular_url) || imageUrl(photo?.original_url) || imageUrl(photo?.small_url) || imageUrl(photo?.thumbnail),
+    thumbnail: imageUrl(photo?.thumbnail) || imageUrl(photo?.small_url),
+    watering: label(d.watering), sunlight: label(d.sunlight), care: label(d.care_level),
+    description: label(d.description), family: label(d.family), cycle: label(d.cycle)
+  };
+}
+async function perenual(path,params={}){const u=new URL('https://perenual.com'+path);u.search=new URLSearchParams({key:PERENUAL_KEY,...params});return request(u.toString(),{},18000,'Perenual');}
+function soilRange(w){const v=(w||'').trim().toLowerCase();if(['minimum','mínimo','minimo'].includes(v))return [15,35];if(['average','moderate','moderado'].includes(v))return [35,60];if(['frequent','frecuente'].includes(v))return [55,80];return null;}
+async function discoverModel(key){if(geminiModel)return geminiModel;const all=[];let next='';for(let i=0;i<4;i++){const u=new URL(GEMINI_BASE+'/models');u.searchParams.set('pageSize','100');if(next)u.searchParams.set('pageToken',next);const d=await request(u.toString(),{headers:{'x-goog-api-key':key}},15000,'Gemini (modelos)');all.push(...(d.models||[]));next=d.nextPageToken;if(!next)break;}const usable=all.filter(m=>m.supportedGenerationMethods?.includes('generateContent')&&/^models\/gemini-/.test(m.name)&&!/(image|tts|audio|robotics|embedding|live|computer-use|deep-research)/i.test(m.name));const stable=usable.filter(m=>/flash/i.test(m.name)&&!/(preview|experimental|exp-|latest)/i.test(m.name));const pick=stable.find(m=>m.name==='models/gemini-2.5-flash')||stable.find(m=>!m.name.includes('lite'))||stable[0]||usable.find(m=>m.name.includes('flash'))||usable[0];if(!pick)throw new Error('No hay un modelo Gemini compatible con generateContent para esta clave.');geminiModel=pick.name;text('gemini-model',pick.displayName||pick.name);return geminiModel;}
+async function generate(contents,instruction,json=false){const key=geminiKey;if(!key)throw new Error('Configura la clave de Gemini en Ajustes.');const model=await discoverModel(key);const body={systemInstruction:{parts:[{text:instruction}]},contents,generationConfig:{temperature:0.4,maxOutputTokens:json?2048:4096,...(json?{responseMimeType:'application/json'}:{})}};const d=await request(`${GEMINI_BASE}/${model}:generateContent`,post(body,{'x-goog-api-key':key}),45000,'Gemini');const c=d.candidates?.[0];const answer=c?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('').trim();if(!answer)throw new Error('Gemini no devolvió texto. Revisa la cuota o el filtro de contenido.');return answer;}
+async function request(url,opts={},timeout=15000,label='Solicitud'){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeout);
+ try{let r;try{r=await fetch(url,{...opts,signal:ctl.signal,cache:'no-store'});}catch(e){throw new Error(e.name==='AbortError'?`${label}: tiempo de espera agotado.`:`${label}: no se pudo conectar (red o CORS).`);}
+  if(!r.ok){const e=new Error(`${label}: HTTP ${r.status}${r.status===429?' (límite de solicitudes)':r.status===504?' (sin confirmación a tiempo)':r.status===401||r.status===403?' (acceso denegado)':''}.`);e.status=r.status;throw e;}
+  try{return await r.json();}catch{throw new Error(`${label}: respuesta JSON inválida.`);}
+ }finally{clearTimeout(timer);}
+}
+
+const $=id=>document.getElementById(id), text=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
+const STAGE='sensores_v2',KEY='control_stage_state';
+const wateringPreference = 'rosita.skipWateringConfirmation';
+let pollError='';let jwt='',refreshToken='',snapshot=null,confirmedAt=0,busy=false,polling=false,version=0,dirty=false,isAutoMode=false,selected=null,geminiModel='',chat=[],chatBusy=false,historyBusy=false;
+let previousTempMin = null, skipWateringConfirmation = false;
+try{selected=JSON.parse(localStorage.getItem('planta.selected.v2')||'null')?.species||null;}catch{}
+try {
+  const previous = Number(localStorage.getItem('rosita.tempMin'));
+  if (previous >= 5 && previous < 50) previousTempMin = previous;
+  skipWateringConfirmation = localStorage.getItem(wateringPreference) === '1';
+} catch {}
+const SERVICE='bc150001-7b2a-4d93-9000-506c616e7461', RX='bc150002-7b2a-4d93-9000-506c616e7461', TX='bc150003-7b2a-4d93-9000-506c616e7461';
+const newSession=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+let session=newSession(), authorized=false, requested=false, bleId=null, bleInit=false, blePending=null, bleBuffer='', connecting=false, cloudFailed=false, loggingOut=false, lastAutoTry=0, bleDecoder=new TextDecoder();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function bleConnect(automatic=false){if(connecting||bleId)return;connecting=true;try{if(!bleInit){await BleClient.initialize();bleInit=true;}if(!await BleClient.isEnabled())await BleClient.requestEnable();
+const known=localStorage.getItem('planta.bleDevice');const d=automatic===true&&known?{deviceId:known}:await BleClient.requestDevice({services:[SERVICE]});await BleClient.connect(d.deviceId,()=>{bleId=null; if(blePending){blePending.reject(Error('Bluetooth desconectado'));blePending=null;}render();});bleId=d.deviceId;
+await BleClient.startNotifications(bleId,SERVICE,TX,v=>{bleBuffer+=bleDecoder.decode(v,{stream:true});if(bleBuffer.includes('\n')){const line=bleBuffer.split('\n')[0];bleBuffer='';if(blePending){const p=blePending;blePending=null;try{p.resolve(JSON.parse(line));}catch(e){p.reject(e);}}}});
+localStorage.setItem('planta.bleDevice',bleId);if($('login').open)$('login').close();cloudFailed=true;showToast('Bluetooth conectado');await poll();
+}catch(e){if(bleId){try{await BleClient.disconnect(bleId);}catch{}bleId=null;}showToast('Bluetooth: '+e.message);}finally{connecting=false;render();}}
+async function bleCall(method,params){if(!bleId||blePending)throw Error('Bluetooth no disponible u ocupado');const id=bleId;bleBuffer='';bleDecoder=new TextDecoder();let timer;const response=new Promise((resolve,reject)=>{blePending={resolve,reject};timer=setTimeout(()=>{blePending=null;reject(Error('Sin respuesta BLE'));},15000);});response.catch(()=>{});try{const bytes=new TextEncoder().encode(JSON.stringify({method,params})+'\n');for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);await BleClient.write(id,SERVICE,RX,new DataView(chunk.buffer));}return await response;}catch(e){try{await BleClient.disconnect(id);}catch{}bleId=null;throw e;}finally{clearTimeout(timer);blePending=null;}}
+async function transport(method,params={}){const p={...params,session};if(bleId)return bleCall(method,p);if(!jwt)throw Error('Conecta ThingsBoard o Bluetooth');return tb(`/api/rpc/twoway/${TB_DEVICE_ID}`,{method,params:p,timeout:6000},8500);}
+function showAuth(){if(!$('login').open&&!$('authDialog').open)$('authDialog').showModal();}
+$('authDialog').addEventListener('cancel',e=>e.preventDefault());
+$('authRetry').onclick=()=>{requested=false;poll();};$('authBle').onclick=$('offlineLogin').onclick=()=>bleConnect();$('bleBtn').onclick=async()=>{if(!bleId){await bleConnect();return;}if(!jwt){showToast('Inicia sesión en ThingsBoard antes de cambiar a Internet');$('login').showModal();return;}try{await BleClient.disconnect(bleId);}catch{}bleId=null;cloudFailed=false;lastAutoTry=Date.now();poll();};
+$('authExit').onclick=()=>logout();
+function live(){return authorized&&!!(jwt||bleId)&&snapshot&&Date.now()-confirmedAt<15000&&confirmedAt-Date.now()<60000;}
+function loading(on,msg='Aplicando cambios…'){busy=on;if(on){text('loadingText',msg);$('loading').showModal();}else if($('loading').open)$('loading').close();render();}
+$('loading').addEventListener('cancel',e=>e.preventDefault());$('login').addEventListener('cancel',e=>e.preventDefault());
+async function tb(path,body,timeout=15000){if(!jwt)throw Error('Inicia sesión');const send=()=>request(TB_HOST+path,body===undefined?{headers:{'X-Authorization':'Bearer '+jwt}}:post(body,{'X-Authorization':'Bearer '+jwt}),timeout,'ThingsBoard');try{return await send();}catch(e){if(e.status!==401)throw e;if(body!==undefined||!refreshToken){logout();throw Error('Sesión vencida; inicia sesión');}try{const r=await request(TB_HOST+'/api/auth/token',post({refreshToken}));jwt=r.token;refreshToken=r.refreshToken||refreshToken;return await send();}catch(err){logout();throw err;}}}
+async function logout(){if(loggingOut)return;loggingOut=true;version++;try{if(authorized)await transport('endAuth');}catch{}authorized=false;requested=false;session=newSession();if(bleId){try{await BleClient.disconnect(bleId);}catch{}bleId=null;}jwt='';refreshToken='';snapshot=null;confirmedAt=0;chat=[];if($('authDialog').open)$('authDialog').close();render();if(!$('login').open)$('login').showModal();loggingOut=false;}
+$('sessionBtn').onclick=()=>{if(jwt||bleId)logout();else $('login').showModal();};
+$('loginForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button[type=submit]');if(b.disabled)return;b.disabled=true;text('loginError','Conectando…');try{const d=await request(TB_HOST+'/api/auth/login',post({username:$('email').value.trim(),password:$('password').value}));if(!d.token)throw Error('JWT ausente');jwt=d.token;refreshToken=d.refreshToken||'';$('login').close();text('loginError','');render();showToast('Sesión iniciada. Consultando ESP32…');await poll();history();}catch(e){text('loginError',e.message);}finally{$('password').value='';b.disabled=false;}};
+function deviceIsAuto(s = snapshot) {
+  return s?.pump_mode === 'auto' && s.fan_mode === 'auto';
+}
+function appliedTempMin(s) {
+  if (Number.isFinite(s.temp_min) && (s.temp_min_configured !== false || previousTempMin === null)) return s.temp_min;
+  return Math.min(previousTempMin ?? 18, s.temp_max);
+}
+function syncSettings(s) {
+  $('humMin').value = s.soil_min;
+  $('humMax').value = s.soil_max;
+  $('tempMin').value = appliedTempMin(s);
+  $('tempMax').value = s.temp_max;
+  for (const [id, key] of [['pump', 'water'], ['fan', 'fan']]) {
+    $(id + 'Start').value = hhmm(s[key + '_start']);
+    $(id + 'End').value = hhmm(s[key + '_end']);
+  }
+  isAutoMode = deviceIsAuto(s);
+}
+function accept(s, ts) {
+  if (!validState(s)) throw Error('Firmware incompatible: instala PLANTA_sensores.ino');
+  snapshot = s;
+  confirmedAt = ts;
+  if (!dirty) syncSettings(s);
+  render();
+}
+async function poll(){if((!jwt&&!bleId)||busy||polling)return;polling=true;const v=version;try{
+if(!authorized){showAuth();if(!requested){const a=await transport('beginAuth');if(!a.ok)throw Error(a.message);if(v!==version)return;requested=true;}const r=await transport('authStatus');if(v!==version)return;if(!r.ok){text('authNote',r.message+' · Retira y acerca el llavero.');return;}authorized=true;if($('authDialog').open)$('authDialog').close();accept(r.state,Date.now());if(bleId)await transport('setClock',{epoch:Math.floor(Date.now()/1000)});showToast('Acceso RFID autorizado');history();}
+else {const r=await transport('getState');if(v!==version)return;if(!r.ok){authorized=false;requested=false;snapshot=null;confirmedAt=0;showAuth();return;}accept(r.state,Date.now());}pollError='';cloudFailed=false;
+}catch(e){pollError=e.message;if(!bleId){cloudFailed=true;text('authNote','Sin conexión. Usa Bluetooth local.');}else text('authNote',e.message);}finally{polling=false;render();if(cloudFailed&&!bleId&&jwt&&localStorage.getItem('planta.bleDevice')&&Date.now()-lastAutoTry>30000){lastAutoTry=Date.now();bleConnect(true);}}}
+function num(k){let flag={temperature:'temperature_valid',soil_humidity:'soil_valid',air_humidity:'air_valid'}[k];return live()&&snapshot[flag]&&Number.isFinite(snapshot[k])&&snapshot[k]!==-999?snapshot[k]:null;}
+function rangeStatus(id, value, min, max, unit) {
+  const alert = $(id + 'Alert');
+  const message = value === null ? '' : value < min ? `Por debajo del mínimo de ${min}${unit}` :
+    value > max ? `Por encima del máximo de ${max}${unit}` : '';
+  alert.hidden = !message;
+  alert.title = message;
+  alert.setAttribute('aria-label', message);
+  return value === null ? null : !message;
+}
+let rfidDirty=false, lastRfidEvent=null;
+function renderRfid(){const recent=!!live();$('maintenancePill').hidden=!authorized;text('maintenancePill','RFID autorizado');text('rfidStatus',recent?(snapshot.rfid_ready?'Lector conectado':'Lector no detectado'):'Sin estado reciente');text('rfidLast',recent?(snapshot.rfid_uid||'—'):'—');if(recent&&!rfidDirty){$('rfidUid').value=snapshot.rfid_authorized_uid||'';$('rfidEnabled').checked=snapshot.rfid_enabled;}$('rfidSave').disabled=!recent||busy;$('rfidCopy').disabled=!recent||busy||!snapshot.rfid_uid;text('rfidMaintenance','La tarjeta autoriza una sesión, no suspende los motores.');}
+$('rfidUid').oninput=$('rfidEnabled').onchange=()=>{rfidDirty=true;};
+$('rfidCopy').onclick=()=>{if(live()&&snapshot.rfid_uid){$('rfidUid').value=snapshot.rfid_uid;rfidDirty=true;}};
+$('rfidSave').onclick=()=>{
+ const uid=$('rfidUid').value.replace(/[\s:-]/g,'').toUpperCase();
+ if(!$('rfidEnabled').checked){showToast('Para evitar bloquear todas las sesiones, conserva el permiso activo y cambia el UID si deseas revocar el anterior.');return;}
+ if(!/^(?:[0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/.test(uid)){showToast('UID inválido: escribe 8, 14 o 20 caracteres hexadecimales');return;}
+ action(async()=>{await rpc('setRfid',{uid,enabled:$('rfidEnabled').checked});rfidDirty=false;render();});
+};
+function render() {
+  syncRanges(); renderRfid();
+  const recent = live();
+  text('bleBtn',bleId?'Volver a Wi-Fi':'Bluetooth local');
+  text('sessionBtn', (jwt||bleId) ? 'Cerrar sesión' : 'Iniciar sesión');
+  document.querySelector('.pill-healthy').textContent = recent ? (bleId?'Bluetooth conectado':'ESP32 conectado · Wi-Fi') :
+    (jwt||bleId) ? (cloudFailed?'Sin red · usa Bluetooth':pollError || 'Sin datos recientes') : 'Sin sesión';
+  document.querySelector('.pill-updated').textContent = confirmedAt ?
+    'Última act.: ' + new Date(confirmedAt).toLocaleTimeString('es-MX') : 'Sin lecturas';
+  const temperature = num('temperature'), soil = num('soil_humidity'), air = num('air_humidity');
+  for (const [id, value, unit] of [['temperature', temperature, ' °C'], ['air_humidity', air, '%'], ['soil_humidity', soil, '%']]) {
+    text(id, value === null ? '—' : value.toFixed(1) + unit);
+  }
+  text('tankBadge', recent ? (snapshot.tank_low ? 'Vacío' : 'Con agua') : 'Sin lectura');
+  $('tankBadge').classList.toggle('empty', !!recent && snapshot.tank_low);
+  for (const [id, key, start] of [['pump', 'watering', 'water_start'], ['fan', 'fan', 'fan_start']]) {
+    const on = !!recent && snapshot[key], mode = snapshot?.[id + '_mode'];
+    $(id + 'Switch').checked = on;
+    $(id + 'Switch').disabled = !recent || busy || !!snapshot?.maintenance_mode;
+    const limited = id === 'pump' && snapshot?.pump_limit;
+    const override = snapshot?.[id+'_override'];
+    $(id + 'Release').hidden = !recent || (mode === 'auto' && !(override >= 0) && !limited) || (mode === 'schedule' && !limited);
+    text(id+'Release', limited ? 'Rearmar bomba' : mode==='auto'?'Volver al automático':'Volver al horario');
+    $(id + 'Release').disabled = busy || !!snapshot?.maintenance_mode;
+
+    $(id + 'IconBox').style.backgroundColor = on ? '#e5efe7' : '#e9efec';
+    $(id + 'IconBox').style.color = on ? '#5e8b66' : '#54665c';
+    if (id === 'fan') $('fanIcon').classList.toggle('fa-spin', on);
+    const modeLabel = mode === 'auto' ? (override >= 0 ? 'Automático · anulación manual' : 'Automático') : mode === 'schedule' ? 'Horario ' + hhmm(snapshot[start]) : 'Manual';
+    const pumpLimit = limited ? ' · límite alcanzado' : '';
+    text(id + 'State', recent ? (snapshot.maintenance_mode ? 'Apagado · mantenimiento' : `${on ? 'Encendido' : 'Apagado'} · ${modeLabel}${pumpLimit}`) : 'Sin confirmar');
+  }
+  const tempOk = rangeStatus('temperature', temperature, recent ? appliedTempMin(snapshot) : 0, snapshot?.temp_max, ' °C');
+  const soilOk = rangeStatus('soil_humidity', soil, snapshot?.soil_min, snapshot?.soil_max, '%');
+  const score = tempOk === null || soilOk === null ? null : 50 * (Number(tempOk) + Number(soilOk));
+  document.querySelector('.ring-text').textContent = score === null ? '—' : score + '%';
+  document.querySelector('.ring-progress').style.strokeDashoffset = 163.36 * (1 - (score ?? 0) / 100);
+  $('modeControl').classList.toggle('auto-mode', isAutoMode);
+  for (const [id, active] of [['optAuto', isAutoMode], ['optManual', !isAutoMode]]) {
+    $(id).classList.toggle('active', active);
+    $(id).setAttribute('aria-pressed', String(active));
+  }
+  const modeNote = dirty ? 'Guarda los ajustes para aplicarlos en el ESP32.' :
+    recent ? (deviceIsAuto() ? 'Modo automático activo. Los horarios se ignoran.' : 'Modo manual activo.') : '';
+  if ($('modeNote').textContent !== modeNote) text('modeNote', modeNote);
+  $('scheduleSection').classList.toggle('disabled-auto', isAutoMode);
+  for (const input of $('scheduleSection').querySelectorAll('input')) input.disabled = isAutoMode;
+  $('autoHintBadge').style.display = isAutoMode ? 'inline-block' : 'none';
+}
+async function rpc(method, params) {
+  if(!authorized)throw Error("RFID requerido");
+  const d = await transport(method,params);
+  if (typeof d?.ok !== 'boolean') throw Error('Respuesta incompatible');
+  if(d.state)accept(d.state, Date.now());
+  if(d.code==="rfid_required"){authorized=false;requested=false;showAuth();}
+  pollError = '';
+  if (!d.ok) throw Object.assign(Error(d.message || 'Orden rechazada'), {code: d.code, state: d.state});
+  if (d.saved === false) throw Error('Aplicado en RAM, no guardado');
+  return d;
+}
+async function action(fn) {
+  if (busy) return;
+  if (!authorized || (!jwt&&!bleId)) {
+    render();
+    showAuth();
+    return;
+  }
+  version++;
+  loading(true);
+  try {
+    await fn();
+    showToast('Confirmado por ESP32');
+  } catch (e) {
+    if (e.code === 'soil_above_max') return e;
+    showToast('Sin confirmación completa: ' + e.message);
+  } finally {
+    loading(false);
+    poll();
+  }
+}
+function confirmExtraWatering(state) {
+  const dialog = $('wateringDialog');
+  const checkbox = $('rememberWatering');
+  text('wateringMessage', `La humedad del suelo es de ${state.soil_humidity.toFixed(1)}% y supera el máximo de ${state.soil_max}%. ¿Estás seguro de que deseas encender la bomba?`);
+  checkbox.checked = false;
+  dialog.returnValue = '';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      const confirmed = dialog.returnValue === 'confirm';
+      if (confirmed && checkbox.checked) {
+        skipWateringConfirmation = true;
+        try { localStorage.setItem(wateringPreference, '1'); } catch {}
+      }
+      resolve(confirmed);
+    }, {once: true});
+    dialog.showModal();
+  });
+}
+async function toggleActuator(id) {
+  const mode = $(id + 'Switch').checked ? 'on' : 'off';
+  render();
+  if (!live() || snapshot.maintenance_mode) return;
+  const pumpStart = id === 'pump' && mode === 'on';
+  if (pumpStart && !Number.isFinite(snapshot.temp_min)) {
+    showToast('Actualiza PLANTA_sensores.ino para encender la bomba desde el panel.');
+    return;
+  }
+  const params = {actuator: id, mode, manual_only: false};
+  if (pumpStart) params.allow_above_soil_max = skipWateringConfirmation;
+  const warning = await action(() => rpc('setActuator', params));
+  if (warning && await confirmExtraWatering(warning.state)) {
+    await action(() => rpc('setActuator', {...params, allow_above_soil_max: true}));
+  }
+}
+function releaseActuator(id) {
+  if (live() && !snapshot.maintenance_mode) {
+    const mode = id === 'pump' && snapshot.pump_limit ? 'off' : snapshot[id+'_mode']==='auto'?'auto':'schedule';
+    action(() => rpc('setActuator', {actuator: id, mode, manual_only: false}));
+  }
+}
+function setOperationMode(auto) {
+  if (auto === isAutoMode) return;
+  dirty = true;
+  isAutoMode = auto;
+  render();
+}
+function syncRanges(){for(const p of ['temp','hum']){const a=$(p+'Min'),b=$(p+'Max'),r=a.parentElement,lo=+a.min,hi=+a.max; text(p+'MinOut',a.value+r.dataset.unit);text(p+'MaxOut',b.value+r.dataset.unit);const f=r.querySelector('.range-fill');f.style.left=`calc(${(+a.value-lo)/(hi-lo)*100}% + ${9-18*(+a.value-lo)/(hi-lo)}px)`;f.style.right=`calc(${(hi-+b.value)/(hi-lo)*100}% + ${9-18*(hi-+b.value)/(hi-lo)}px)`;a.style.zIndex=+a.value>=hi-1?4:2;b.style.zIndex=3;}}
+for(const id of ['tempMin','tempMax','humMin','humMax','pumpStart','pumpEnd','fanStart','fanEnd'])$(id).oninput=()=>{const p=id.startsWith('temp')?'temp':id.startsWith('hum')?'hum':null;if(p){const a=$(p+'Min'),b=$(p+'Max');if(+a.value>=+b.value){if(id.endsWith('Min'))a.value=+b.value-1;else b.value=+a.value+1;}}dirty=true;render();};
+function minute(id){const v=$(id).value;if(!/^\d\d:\d\d$/.test(v))return NaN;const [h,m]=v.split(':').map(Number);return h*60+m;}
+function saveSettings() {
+  const lo = Number($('humMin').value), hi = Number($('humMax').value);
+  const tl = Number($('tempMin').value), t = Number($('tempMax').value);
+  if (![lo, hi, tl, t].every(Number.isFinite) || lo < 0 || hi > 100 || lo >= hi || tl < 5 || t > 50 || tl >= t) {
+    showToast('Revisa los rangos de humedad y temperatura');
+    return;
+  }
+  const params = {
+    soil_min: lo, soil_target: (lo + hi) / 2, soil_max: hi,
+    temp_min: tl, temp_max: t, operation_mode: isAutoMode ? 'auto' : 'manual'
+  };
+  if (!isAutoMode) {
+    const ps = minute('pumpStart'), pe = minute('pumpEnd'), fs = minute('fanStart'), fe = minute('fanEnd');
+    if (![ps, pe, fs, fe].every(m => Number.isInteger(m) && m >= 0 && m < 1440) || ps === pe || fs === fe) {
+      showToast('Cada horario debe tener una hora de inicio y fin distinta');
+      return;
+    }
+    Object.assign(params, {water_start: ps, water_end: pe, fan_start: fs, fan_end: fe});
+  }
+  action(async () => {
+    if (!Number.isFinite(snapshot?.temp_min)) await rpc('getState', {});
+    if (!Number.isFinite(snapshot?.temp_min)) throw Error('Actualiza PLANTA_sensores.ino para guardar estos ajustes.');
+    if (params.soil_min === snapshot.soil_min && params.soil_max === snapshot.soil_max) {
+      params.soil_target = snapshot.soil_target;
+    }
+    const result = await rpc('saveSettings', params);
+    dirty = false;
+    syncSettings(result.state);
+  });
+}
+const plantPlaceholder = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#e5efe7"/><path d="M32 52V22M32 34Q8 32 12 12Q32 10 32 34M32 28Q32 8 53 9Q55 30 32 28" fill="#5e8b66" stroke="#4a7856" stroke-width="2"/></svg>');
+function setPlantPhoto(img, primary, alternate) {
+  const first = imageUrl(primary);
+  const second = imageUrl(alternate);
+  img.onerror = () => {
+    if (second && img.src === first && second !== first) {
+      img.src = second;
+      return;
+    }
+    img.onerror = null;
+    img.title = 'Foto no disponible';
+    img.src = plantPlaceholder;
+  };
+  img.title = first || second ? '' : 'Foto no disponible';
+  img.src = first || second || plantPlaceholder;
+}
+function renderPlant() {
+  const name = selected?.name || selected?.scientific;
+  document.querySelector('#screen-home h1').textContent = name || 'Selecciona tu planta';
+  if (name) {
+    document.querySelector('#screen-settings h2').textContent = 'Ajustes de ' + name;
+    document.querySelector('#screen-chat h2').textContent = 'Chat con ' + name + ' (IA)';
+  }
+  for (const img of document.querySelectorAll('.plant-avatar')) {
+    img.alt = name || 'Planta';
+    setPlantPhoto(img, selected?.image, selected?.thumbnail);
+  }
+}
+function plantResult(p) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'plant-result';
+  button.onclick = () => selectPlant(p);
+  const photo = document.createElement('img');
+  photo.width = photo.height = 56;
+  photo.alt = '';
+  photo.loading = 'lazy';
+  setPlantPhoto(photo, p.thumbnail, p.image);
+  const names = document.createElement('span');
+  names.textContent = p.name || p.scientific || 'Especie sin nombre';
+  if (p.name && p.scientific) {
+    const scientific = document.createElement('small');
+    scientific.textContent = p.scientific;
+    names.append(scientific);
+  }
+  button.append(photo, names);
+  return button;
+}
+let plantRequest = 0;
+$('choosePlant').onclick = () => $('plantDialog').showModal();
+$('plantDialog').addEventListener('close', () => {
+  plantRequest++;
+  for (const button of $('plantResults').querySelectorAll('button')) button.disabled = false;
+  text('plantStatus', '');
+});
+$('plantForm').onsubmit = async e => {
+  e.preventDefault();
+  const query = $('plantQuery').value.trim();
+  if (!query) {
+    text('plantStatus', 'Escribe el nombre de una planta.');
+    return;
+  }
+  const current = ++plantRequest;
+  text('plantStatus', 'Buscando…');
+  $('plantResults').replaceChildren();
+  try {
+    const d = await perenual('/api/v2/species-list', {q: query, page: '1'});
+    if (current !== plantRequest || !$('plantDialog').open) return;
+    const rows = Array.isArray(d.data) ? d.data.map(species).filter(p => Number.isInteger(p.id) && p.id > 0) : [];
+    text('plantStatus', rows.length ? 'Selecciona tu especie' : 'Sin resultados');
+    $('plantResults').append(...rows.map(plantResult));
+  } catch (e) {
+    if (current === plantRequest && $('plantDialog').open) text('plantStatus', e.message);
+  }
+};
+async function selectPlant(p) {
+  const current = ++plantRequest;
+  for (const button of $('plantResults').querySelectorAll('button')) button.disabled = true;
+  text('plantStatus', 'Consultando cuidados…');
+  let detailsError;
+  try {
+    const d = species(await perenual('/api/v2/species/details/' + p.id));
+    if (d.id === p.id) p = {...p, ...Object.fromEntries(Object.entries(d).filter(([, value]) => value !== ''))};
+  } catch (e) {
+    detailsError = e;
+  }
+  if (current !== plantRequest || !$('plantDialog').open) return;
+  if (detailsError) showToast('Ficha incompleta: ' + detailsError.message);
+  selected = p;
+  dirty = true;
+  chat = [];
+  renderPlant();
+  const range = soilRange(p.watering);
+  if (range) {
+    $('humMin').value = range[0];
+    $('humMax').value = range[1];
+  }
+  const sun = p.sunlight.toLowerCase();
+  const thermal = /full sun/.test(sun) ? [18, 30] : /part|partial/.test(sun) ? [16, 28] : /shade/.test(sun) ? [15, 26] : [18, 28];
+  $('tempMin').value = thermal[0];
+  $('tempMax').value = thermal[1];
+  text('rangeNote', 'Rangos estimados por PLANTA a partir del riego y la iluminación. Guarda los ajustes para aplicarlos.');
+  try { localStorage.setItem('planta.selected.v2', JSON.stringify({species: p})); } catch {}
+  $('plantDialog').close();
+  switchTab('settings');
+  render();
+}
+function addMsg(role,str){const row=document.createElement('div');row.className='msg-row '+role;const b=document.createElement('div');b.className='msg-bubble';b.textContent=str;row.append(b);$('chatContainer').append(row);$('chatContainer').scrollTop=$('chatContainer').scrollHeight;}
+async function sendMessage(e){e.preventDefault();const question=$('chatInput').value.trim();if(!question||chatBusy)return;chatBusy=true;$('chatInput').value='';addMsg('user',question);try{const data={especie:selected,lecturas:live()?Object.fromEntries(Object.entries(snapshot).filter(([k])=>!k.startsWith("rfid_")&&k!=="access_status")):null,fecha:confirmedAt?new Date(confirmedAt).toISOString():null,rangos:{suelo:[+$('humMin').value,+$('humMax').value],temperatura:[+$('tempMin').value,+$('tempMax').value]},estado:live()?'reciente':'sin lectura reciente'};const answer=await generate([...chat.slice(-8),{role:'user',parts:[{text:JSON.stringify(data)+'\nPregunta: '+question}]}],'Responde en español como asistente de PLANTA. Usa solo lecturas válidas y recientes; -999 es inválido. Los rangos son estimaciones, no valores publicados por Perenual. No inventes historial ni acciones, no puedes controlar actuadores.');addMsg('bot',answer);chat.push({role:'user',parts:[{text:question}]},{role:'model',parts:[{text:answer}]});}catch(e){addMsg('bot','No se pudo consultar Gemini: '+e.message);}finally{chatBusy=false;}}
+async function history(){if(!authorized||!jwt||bleId||historyBusy)return;historyBusy=true;try{const end=Date.now(),d=await tb(`/api/plugins/telemetry/DEVICE/${TB_DEVICE_ID}/values/timeseries?`+new URLSearchParams({keys:'soil_humidity',startTs:String(end-86400000),endTs:String(end),limit:'300',agg:'AVG',interval:'600000',orderBy:'ASC'}));const a=(d.soil_humidity||[]).map(r=>[Number(r.ts),Number(r.value)]).filter(r=>Number.isFinite(r[0])&&r[1]>=0&&r[1]<=100).sort((a,b)=>a[0]-b[0]);const points=a.map(([t,v])=>[(t-end+86400000)/86400000*180,65-v*.65]);const path=points.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+','+y.toFixed(2)).join(' ');document.querySelector('.chart-line').setAttribute('d',path);document.querySelector('.chart-svg path:not(.chart-line)').setAttribute('d',points.length?path+` L${points.at(-1)[0]},65 L${points[0][0]},65 Z`:'');text('chartNote',a.length?`${a.length} muestras · últimas 24 h`:'Sin historial');}catch(e){text('chartNote','Historial no disponible');}finally{historyBusy=false;}}
+$('tempMin').value = previousTempMin ?? 18;
+Object.assign(window,{switchTab,toggleActuator,releaseActuator,saveSettings,setOperationMode,sendMessage});
+renderPlant();render();$('login').showModal();setInterval(poll,3000);setInterval(history,60000);
+</script></body>
+</html>

@@ -1,1 +1,7 @@
-# PROYECTOIOT
+# Rosita BLE + RFID
+Subir los archivos a un repositorio privado nuevo (incluyendo .github/workflows/build.yml). Actions genera PLANTA-Rosita.apk. No subir a repositorio público: HTML contiene claves de prototipo.
+Firmware: PLANTA_BLE_RFID.ino, ESP32 Dev Module, librerías existentes + BLE incluida en Arduino-ESP32. Si no cabe, seleccionar Huge APP (sin OTA).
+Prueba con motores desconectados: login ThingsBoard, solicitar acceso, pasar tarjeta autorizada. Antes de autorización no se permite RPC de control ni lectura de estado. Para modo local, botón Bluetooth en login o inicio; seleccionar PLANTA-ESP32. BLE anuncia permanentemente para facilitar respaldo; no reenvía automáticamente órdenes fallidas. Tras reinicio de ESP32 repetir RFID. El límite de 30 s queda solo para automático/horario.
+La telemetría ThingsBoard continúa disponible a usuarios autorizados del servidor, independientemente de la sesión RFID de Rosita. MQTT original sin TLS y UID clonable: prototipo, no seguridad de producción. BLE sin emparejamiento cifrado, token de sesión en RAM; no utilizar para seguridad crítica.
+
+El primer enlace BLE se elige manualmente. Tras guardarlo, la app intenta reconectar al fallar RPC; el botón Volver a Wi-Fi permite regresar manualmente. Cambiar UID revoca el llavero anterior; no se permite desactivar todas las credenciales desde la app para evitar bloqueo. Si una configuración antigua dejó RFID deshabilitado, se requiere recuperación local de Preferences antes de usar esta versión.
