@@ -1,4 +1,4 @@
-name: Compilar APK Rosita
+name: Compilar APK PLANTA IOT
 on:
   workflow_dispatch:
   push:
@@ -29,14 +29,17 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Aplicar icono personalizado (opcional)
+        if: ${{ hashFiles('assets/logo.png') != '' }}
+        run: npx --yes @capacitor/assets generate --android
       - name: Compilar APK debug
         working-directory: android
         run: bash ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Preparar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk PLANTA-Rosita.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk PLANTA-IOT.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: PLANTA-Rosita
-          path: PLANTA-Rosita.apk
+          name: PLANTA-IOT
+          path: PLANTA-IOT.apk
           if-no-files-found: error
           retention-days: 14
