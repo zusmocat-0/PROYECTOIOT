@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="/node_modules/@fortawesome/fontawesome-free/css/all.min.css">
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>PLANTA · Rosita</title>
+<title>PLANTA IOT</title>
 <!-- Bootstrap 5 CSS -->
 
 <!-- FontAwesome 6 -->
@@ -1296,17 +1296,18 @@ try {
 const SERVICE='bc150001-7b2a-4d93-9000-506c616e7461', RX='bc150002-7b2a-4d93-9000-506c616e7461', TX='bc150003-7b2a-4d93-9000-506c616e7461';
 const newSession=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 let session=newSession(), authorized=false, requested=false, bleId=null, bleInit=false, blePending=null, bleBuffer='', connecting=false, cloudFailed=false, loggingOut=false, lastAutoTry=0, bleDecoder=new TextDecoder();
+function resetAccess(){version++;authorized=false;requested=false;session=newSession();snapshot=null;confirmedAt=0;if($('authDialog').open)$('authDialog').close();}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function bleConnect(automatic=false){if(connecting||bleId)return;connecting=true;try{if(!bleInit){await BleClient.initialize();bleInit=true;}if(!await BleClient.isEnabled())await BleClient.requestEnable();
-const known=localStorage.getItem('planta.bleDevice');const d=automatic===true&&known?{deviceId:known}:await BleClient.requestDevice({services:[SERVICE]});await BleClient.connect(d.deviceId,()=>{bleId=null; if(blePending){blePending.reject(Error('Bluetooth desconectado'));blePending=null;}render();});bleId=d.deviceId;
+async function bleConnect(automatic=false){if(connecting||bleId||busy||loggingOut)return;connecting=true;resetAccess();render();try{if(!bleInit){await BleClient.initialize();bleInit=true;}if(!await BleClient.isEnabled())await BleClient.requestEnable();
+const known=localStorage.getItem('planta.bleDevice');const d=automatic===true&&known?{deviceId:known}:await BleClient.requestDevice({services:[SERVICE]});await BleClient.connect(d.deviceId,()=>{bleId=null;resetAccess(); if(!jwt&&!loggingOut&&!$('login').open)$('login').showModal(); if(blePending){blePending.reject(Error('Bluetooth desconectado'));blePending=null;}render();});bleId=d.deviceId;resetAccess();
 await BleClient.startNotifications(bleId,SERVICE,TX,v=>{bleBuffer+=bleDecoder.decode(v,{stream:true});if(bleBuffer.includes('\n')){const line=bleBuffer.split('\n')[0];bleBuffer='';if(blePending){const p=blePending;blePending=null;try{p.resolve(JSON.parse(line));}catch(e){p.reject(e);}}}});
-localStorage.setItem('planta.bleDevice',bleId);if($('login').open)$('login').close();cloudFailed=true;showToast('Bluetooth conectado');await poll();
-}catch(e){if(bleId){try{await BleClient.disconnect(bleId);}catch{}bleId=null;}showToast('Bluetooth: '+e.message);}finally{connecting=false;render();}}
-async function bleCall(method,params){if(!bleId||blePending)throw Error('Bluetooth no disponible u ocupado');const id=bleId;bleBuffer='';bleDecoder=new TextDecoder();let timer;const response=new Promise((resolve,reject)=>{blePending={resolve,reject};timer=setTimeout(()=>{blePending=null;reject(Error('Sin respuesta BLE'));},15000);});response.catch(()=>{});try{const bytes=new TextEncoder().encode(JSON.stringify({method,params})+'\n');for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);await BleClient.write(id,SERVICE,RX,new DataView(chunk.buffer));}return await response;}catch(e){try{await BleClient.disconnect(id);}catch{}bleId=null;throw e;}finally{clearTimeout(timer);blePending=null;}}
+localStorage.setItem('planta.bleDevice',bleId);if($('login').open)$('login').close();cloudFailed=true;showToast('Bluetooth conectado');
+}catch(e){if(bleId){try{await BleClient.disconnect(bleId);}catch{}bleId=null;}showToast('Bluetooth: '+e.message);}finally{connecting=false;render();poll();}}
+async function bleCall(method,params){if(!bleId||blePending)throw Error('Bluetooth no disponible u ocupado');const id=bleId;bleBuffer='';bleDecoder=new TextDecoder();let timer;const response=new Promise((resolve,reject)=>{blePending={resolve,reject};timer=setTimeout(()=>{blePending=null;reject(Error('Sin respuesta BLE'));},15000);});response.catch(()=>{});try{const bytes=new TextEncoder().encode(JSON.stringify({method,params})+'\n');for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);await BleClient.write(id,SERVICE,RX,new DataView(chunk.buffer));}return await response;}catch(e){try{await BleClient.disconnect(id);}catch{}bleId=null;resetAccess();throw e;}finally{clearTimeout(timer);blePending=null;}}
 async function transport(method,params={}){const p={...params,session};if(bleId)return bleCall(method,p);if(!jwt)throw Error('Conecta ThingsBoard o Bluetooth');return tb(`/api/rpc/twoway/${TB_DEVICE_ID}`,{method,params:p,timeout:6000},8500);}
-function showAuth(){if(!$('login').open&&!$('authDialog').open)$('authDialog').showModal();}
+function showAuth(){if(bleId&&!$('login').open&&!$('authDialog').open)$('authDialog').showModal();}
 $('authDialog').addEventListener('cancel',e=>e.preventDefault());
-$('authRetry').onclick=()=>{requested=false;poll();};$('authBle').onclick=$('offlineLogin').onclick=()=>bleConnect();$('bleBtn').onclick=async()=>{if(!bleId){await bleConnect();return;}if(!jwt){showToast('Inicia sesión en ThingsBoard antes de cambiar a Internet');$('login').showModal();return;}try{await BleClient.disconnect(bleId);}catch{}bleId=null;cloudFailed=false;lastAutoTry=Date.now();poll();};
+$('authRetry').onclick=()=>{requested=false;poll();};$('authBle').onclick=$('offlineLogin').onclick=()=>bleConnect();$('bleBtn').onclick=async()=>{if(!bleId){await bleConnect();return;}if(!jwt){showToast('Inicia sesión en ThingsBoard antes de cambiar a Internet');$('login').showModal();return;}try{await BleClient.disconnect(bleId);}catch{}bleId=null;resetAccess();cloudFailed=false;lastAutoTry=Date.now();poll();};
 $('authExit').onclick=()=>logout();
 function live(){return authorized&&!!(jwt||bleId)&&snapshot&&Date.now()-confirmedAt<15000&&confirmedAt-Date.now()<60000;}
 function loading(on,msg='Aplicando cambios…'){busy=on;if(on){text('loadingText',msg);$('loading').showModal();}else if($('loading').open)$('loading').close();render();}
@@ -1314,7 +1315,7 @@ $('loading').addEventListener('cancel',e=>e.preventDefault());$('login').addEven
 async function tb(path,body,timeout=15000){if(!jwt)throw Error('Inicia sesión');const send=()=>request(TB_HOST+path,body===undefined?{headers:{'X-Authorization':'Bearer '+jwt}}:post(body,{'X-Authorization':'Bearer '+jwt}),timeout,'ThingsBoard');try{return await send();}catch(e){if(e.status!==401)throw e;if(body!==undefined||!refreshToken){logout();throw Error('Sesión vencida; inicia sesión');}try{const r=await request(TB_HOST+'/api/auth/token',post({refreshToken}));jwt=r.token;refreshToken=r.refreshToken||refreshToken;return await send();}catch(err){logout();throw err;}}}
 async function logout(){if(loggingOut)return;loggingOut=true;version++;try{if(authorized)await transport('endAuth');}catch{}authorized=false;requested=false;session=newSession();if(bleId){try{await BleClient.disconnect(bleId);}catch{}bleId=null;}jwt='';refreshToken='';snapshot=null;confirmedAt=0;chat=[];if($('authDialog').open)$('authDialog').close();render();if(!$('login').open)$('login').showModal();loggingOut=false;}
 $('sessionBtn').onclick=()=>{if(jwt||bleId)logout();else $('login').showModal();};
-$('loginForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button[type=submit]');if(b.disabled)return;b.disabled=true;text('loginError','Conectando…');try{const d=await request(TB_HOST+'/api/auth/login',post({username:$('email').value.trim(),password:$('password').value}));if(!d.token)throw Error('JWT ausente');jwt=d.token;refreshToken=d.refreshToken||'';$('login').close();text('loginError','');render();showToast('Sesión iniciada. Consultando ESP32…');await poll();history();}catch(e){text('loginError',e.message);}finally{$('password').value='';b.disabled=false;}};
+$('loginForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button[type=submit]');if(b.disabled)return;b.disabled=true;text('loginError','Conectando…');try{const d=await request(TB_HOST+'/api/auth/login',post({username:$('email').value.trim(),password:$('password').value}));if(!d.token)throw Error('JWT ausente');jwt=d.token;resetAccess();refreshToken=d.refreshToken||'';$('login').close();text('loginError','');render();showToast('Sesión iniciada. Consultando ESP32…');await poll();history();}catch(e){text('loginError',e.message);}finally{$('password').value='';b.disabled=false;}};
 function deviceIsAuto(s = snapshot) {
   return s?.pump_mode === 'auto' && s.fan_mode === 'auto';
 }
@@ -1340,10 +1341,11 @@ function accept(s, ts) {
   if (!dirty) syncSettings(s);
   render();
 }
-async function poll(){if((!jwt&&!bleId)||busy||polling)return;polling=true;const v=version;try{
-if(!authorized){showAuth();if(!requested){const a=await transport('beginAuth');if(!a.ok)throw Error(a.message);if(v!==version)return;requested=true;}const r=await transport('authStatus');if(v!==version)return;if(!r.ok){text('authNote',r.message+' · Retira y acerca el llavero.');return;}authorized=true;if($('authDialog').open)$('authDialog').close();accept(r.state,Date.now());if(bleId)await transport('setClock',{epoch:Math.floor(Date.now()/1000)});showToast('Acceso RFID autorizado');history();}
+async function poll(){if((!jwt&&!bleId)||busy||polling||connecting||loggingOut)return;polling=true;const v=version;try{
+if(!bleId){const r=await transport('getState');if(v!==version)return;if(!r.ok)throw Error(r.message);const first=!authorized;authorized=true;if($('authDialog').open)$('authDialog').close();accept(r.state,Date.now());if(first)history();}
+else if(!authorized){showAuth();if(!requested){const a=await transport('beginAuth');if(!a.ok)throw Error(a.message);if(v!==version)return;requested=true;}const r=await transport('authStatus');if(v!==version)return;if(!r.ok){text('authNote',r.message+' · Retira y acerca el llavero.');return;}authorized=true;if($('authDialog').open)$('authDialog').close();accept(r.state,Date.now());if(bleId)await transport('setClock',{epoch:Math.floor(Date.now()/1000)});showToast('Acceso RFID autorizado');history();}
 else {const r=await transport('getState');if(v!==version)return;if(!r.ok){authorized=false;requested=false;snapshot=null;confirmedAt=0;showAuth();return;}accept(r.state,Date.now());}pollError='';cloudFailed=false;
-}catch(e){pollError=e.message;if(!bleId){cloudFailed=true;text('authNote','Sin conexión. Usa Bluetooth local.');}else text('authNote',e.message);}finally{polling=false;render();if(cloudFailed&&!bleId&&jwt&&localStorage.getItem('planta.bleDevice')&&Date.now()-lastAutoTry>30000){lastAutoTry=Date.now();bleConnect(true);}}}
+}catch(e){pollError=e.message;if(!bleId){authorized=false;snapshot=null;confirmedAt=0;cloudFailed=true;text('authNote','Sin conexión. Usa Bluetooth local.');}else text('authNote',e.message);}finally{polling=false;render();if(cloudFailed&&!bleId&&jwt&&localStorage.getItem('planta.bleDevice')&&Date.now()-lastAutoTry>30000){lastAutoTry=Date.now();bleConnect(true);}}}
 function num(k){let flag={temperature:'temperature_valid',soil_humidity:'soil_valid',air_humidity:'air_valid'}[k];return live()&&snapshot[flag]&&Number.isFinite(snapshot[k])&&snapshot[k]!==-999?snapshot[k]:null;}
 function rangeStatus(id, value, min, max, unit) {
   const alert = $(id + 'Alert');
@@ -1355,7 +1357,7 @@ function rangeStatus(id, value, min, max, unit) {
   return value === null ? null : !message;
 }
 let rfidDirty=false, lastRfidEvent=null;
-function renderRfid(){const recent=!!live();$('maintenancePill').hidden=!authorized;text('maintenancePill','RFID autorizado');text('rfidStatus',recent?(snapshot.rfid_ready?'Lector conectado':'Lector no detectado'):'Sin estado reciente');text('rfidLast',recent?(snapshot.rfid_uid||'—'):'—');if(recent&&!rfidDirty){$('rfidUid').value=snapshot.rfid_authorized_uid||'';$('rfidEnabled').checked=snapshot.rfid_enabled;}$('rfidSave').disabled=!recent||busy;$('rfidCopy').disabled=!recent||busy||!snapshot.rfid_uid;text('rfidMaintenance','La tarjeta autoriza una sesión, no suspende los motores.');}
+function renderRfid(){const recent=!!live();$('maintenancePill').hidden=!authorized||!bleId;text('maintenancePill','RFID autorizado');text('rfidStatus',recent?(snapshot.rfid_ready?'Lector conectado':'Lector no detectado'):'Sin estado reciente');text('rfidLast',recent?(snapshot.rfid_uid||'—'):'—');if(recent&&!rfidDirty){$('rfidUid').value=snapshot.rfid_authorized_uid||'';$('rfidEnabled').checked=snapshot.rfid_enabled;}$('rfidSave').disabled=!recent||busy;$('rfidCopy').disabled=!recent||busy||!snapshot.rfid_uid;text('rfidMaintenance','La tarjeta autoriza el acceso por Bluetooth; por Wi-Fi se usa ThingsBoard.');}
 $('rfidUid').oninput=$('rfidEnabled').onchange=()=>{rfidDirty=true;};
 $('rfidCopy').onclick=()=>{if(live()&&snapshot.rfid_uid){$('rfidUid').value=snapshot.rfid_uid;rfidDirty=true;}};
 $('rfidSave').onclick=()=>{
@@ -1414,7 +1416,7 @@ function render() {
   $('autoHintBadge').style.display = isAutoMode ? 'inline-block' : 'none';
 }
 async function rpc(method, params) {
-  if(!authorized)throw Error("RFID requerido");
+  if(!authorized||connecting)throw Error(bleId?"RFID requerido":"Sin conexión confirmada");
   const d = await transport(method,params);
   if (typeof d?.ok !== 'boolean') throw Error('Respuesta incompatible');
   if(d.state)accept(d.state, Date.now());
@@ -1425,7 +1427,7 @@ async function rpc(method, params) {
   return d;
 }
 async function action(fn) {
-  if (busy) return;
+  if (busy || connecting) return;
   if (!authorized || (!jwt&&!bleId)) {
     render();
     showAuth();
